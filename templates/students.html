@@ -78,11 +78,15 @@
     {% if q or subject_filter %}
       <a href="{{ url_for('students') }}" class="btn btn-secondary">Clear</a>
     {% endif %}
+    <button type="button" id="bulk-delete-btn" class="btn btn-danger" style="display: none; margin-left: auto;">
+      Delete Selected (<span id="selected-count">0</span>)
+    </button>
   </form>
 
   <table>
     <thead>
       <tr>
+        <th style="width: 36px;"><input type="checkbox" id="select-all-students" aria-label="Select all students" /></th>
         <th>Name</th>
         <th>Sex</th>
         <th>Email</th>
@@ -95,6 +99,7 @@
     <tbody>
       {% for s in students %}
         <tr {% if request.args.get('new_id') == s.id|string %}class="row-created" id="new-student-row"{% endif %}>
+          <td><input type="checkbox" class="student-checkbox" value="{{ s.id }}" aria-label="Select {{ s.full_name }}" /></td>
           <td><strong>{{ s.full_name }}</strong></td>
           <td>{{ s.sex or '—' }}</td>
           <td>{{ s.email }}</td>
@@ -113,7 +118,7 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="7">No students found.</td></tr>
+        <tr><td colspan="8">No students found.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -142,5 +147,74 @@ const newRow = document.getElementById('new-student-row');
 if (newRow) {
   newRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+
+// Bulk Delete Students
+(function () {
+  const selectAll = document.getElementById('select-all-students');
+  const bulkBtn = document.getElementById('bulk-delete-btn');
+  const countSpan = document.getElementById('selected-count');
+
+  function getChecked() {
+    return Array.from(document.querySelectorAll('.student-checkbox:checked'));
+  }
+
+  function updateBulkUI() {
+    const checked = getChecked();
+    countSpan.textContent = checked.length;
+    bulkBtn.style.display = checked.length > 0 ? 'inline-flex' : 'none';
+    const all = document.querySelectorAll('.student-checkbox');
+    if (selectAll) {
+      selectAll.checked = all.length > 0 && checked.length === all.length;
+    }
+  }
+
+  if (selectAll) {
+    selectAll.addEventListener('change', function () {
+      document.querySelectorAll('.student-checkbox').forEach(function (cb) {
+        cb.checked = selectAll.checked;
+      });
+      updateBulkUI();
+    });
+  }
+
+  document.addEventListener('change', function (e) {
+    if (e.target.classList.contains('student-checkbox')) {
+      updateBulkUI();
+    }
+  });
+
+  if (bulkBtn) {
+    bulkBtn.addEventListener('click', function () {
+      const checked = getChecked();
+      if (!checked.length) return;
+      if (!confirm('Delete ' + checked.length + ' selected student(s)?')) return;
+
+      const formData = new FormData();
+      const rows = [];
+      checked.forEach(function (cb) {
+        formData.append('student_ids', cb.value);
+        const tr = cb.closest('tr');
+        if (tr) {
+          tr.classList.add('row-deleting');
+          rows.push(tr);
+        }
+      });
+
+      fetch("{{ url_for('bulk_delete_students') }}", {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin'
+      }).then(function () {
+        setTimeout(function () {
+          rows.forEach(function (tr) { tr.remove(); });
+          updateBulkUI();
+          if (document.querySelectorAll('.student-checkbox').length === 0) {
+            window.location.reload();
+          }
+        }, 360);
+      });
+    });
+  }
+})();
 </script>
 {% endblock %}

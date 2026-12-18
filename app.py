@@ -333,6 +333,22 @@ def delete_student(student_id):
     return redirect(url_for("students"))
 
 
+@app.route("/students/bulk-delete", methods=["POST"])
+@login_required
+def bulk_delete_students():
+    ids = [i for i in request.form.getlist("student_ids") if i.isdigit()]
+    if not ids:
+        flash("No students selected.", "error")
+        return redirect(url_for("students"))
+
+    db = get_conn()
+    placeholders = ",".join("?" for _ in ids)
+    db.execute(f"DELETE FROM students WHERE id IN ({placeholders})", ids)
+    db.commit()
+    flash(f"Deleted {len(ids)} student(s).", "info")
+    return redirect(url_for("students"))
+
+
 # ---------------------------------------------------------------------------
 # Teachers CRUD & Search
 # ---------------------------------------------------------------------------
