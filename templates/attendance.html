@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Attendance — SchoolMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Daily Attendance</h1>
+  <div class="actions">
+    <a href="{{ url_for('export_data', entity='attendance', fmt='excel', date=selected_date, subject_id=subject_filter) }}" class="btn btn-secondary">Export Excel</a>
+    <a href="{{ url_for('export_data', entity='attendance', fmt='pdf', date=selected_date, subject_id=subject_filter) }}" class="btn btn-secondary">Export PDF</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="GET" class="toolbar">
+    <div class="form-group">
+      <label for="date">Date</label>
+      <input id="date" type="date" name="date" value="{{ selected_date }}" />
+    </div>
+    <div class="form-group">
+      <label for="subject_id">Subject</label>
+      <select id="subject_id" name="subject_id">
+        <option value="">All Subjects</option>
+        {% for cat, items in subjects|groupby('category_name') %}
+          <optgroup label="{{ cat }}">
+            {% for sub in items %}
+              <option value="{{ sub.id }}" {% if subject_filter == sub.id|string %}selected{% endif %}>{{ sub.name }}</option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="justify-content: flex-end;">
+      <label>&nbsp;</label>
+      <button type="submit" class="btn">Load</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Attendance for {{ selected_date }}</h2>
+  <form method="POST">
+    <input type="hidden" name="date" value="{{ selected_date }}" />
+    <input type="hidden" name="subject_id" value="{{ subject_filter }}" />
+
+    <table>
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Subject</th>
+          <th>Status</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+          <tr>
+            <td>
+              <strong>{{ r.full_name }}</strong>
+              <input type="hidden" name="student_id" value="{{ r.id }}" />
+            </td>
+            <td>{{ r.subject_name or 'Unassigned' }}</td>
+            <td>
+              <select name="status_{{ r.id }}">
+                <option value="Present" {% if r.status == 'Present' %}selected{% endif %}>Present</option>
+                <option value="Late" {% if r.status == 'Late' %}selected{% endif %}>Late</option>
+                <option value="Absent" {% if r.status == 'Absent' %}selected{% endif %}>Absent</option>
+              </select>
+            </td>
+            <td>
+              <input type="text" name="note_{{ r.id }}" value="{{ r.note }}" placeholder="Optional note..." />
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4">No students found for this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if records %}
+      <div style="margin-top: 1rem;">
+        <button type="submit" class="btn">Save Attendance</button>
+      </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

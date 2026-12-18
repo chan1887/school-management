@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Subjects — SchoolMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Subjects</h1>
+</div>
+
+<div class="two-col">
+  <!-- Subjects Section (Primary) -->
+  <div>
+    <div class="card">
+      <h2 id="subject-form-title">Add Subject</h2>
+      <form method="POST" action="{{ url_for('save_subject') }}" id="subject-form">
+        <input type="hidden" name="id" id="subject-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="subject_name">Subject Name *</label>
+            <input id="subject_name" name="name" type="text" required placeholder="e.g. Adobe Photoshop level 1" />
+          </div>
+          <div class="form-group">
+            <label for="subject_code">Code *</label>
+            <input id="subject_code" name="code" type="text" required placeholder="e.g. DES-PS1" />
+          </div>
+          <div class="form-group">
+            <label for="subject_class_id">Category / Group</label>
+            <select id="subject_class_id" name="class_id">
+              <option value="">-- Other --</option>
+              {% for c in classes %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="subject_teacher_id">Teacher</label>
+            <select id="subject_teacher_id" name="teacher_id">
+              <option value="">-- Unassigned --</option>
+              {% for t in teachers %}
+                <option value="{{ t.id }}">{{ t.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn">Save Subject</button>
+          <button type="button" class="btn btn-secondary" onclick="resetSubjectForm()">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>All Subjects</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Subject</th>
+            <th>Code</th>
+            <th>Teacher</th>
+            <th>Students</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in subjects %}
+            <tr>
+              <td><span class="badge badge-present">{{ sub.class_name or 'Other' }}</span></td>
+              <td><strong>{{ sub.name }}</strong></td>
+              <td><code>{{ sub.code }}</code></td>
+              <td>{{ sub.teacher_name or '—' }}</td>
+              <td>{{ sub.student_count }}</td>
+              <td class="actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  onclick="editSubject({{ sub.id }}, {{ sub.name|tojson }}, {{ sub.code|tojson }}, {{ (sub.class_id or '')|tojson }}, {{ (sub.teacher_id or '')|tojson }})"
+                >Edit</button>
+                <form method="POST" action="{{ url_for('delete_subject', subject_id=sub.id) }}" class="delete-form" data-confirm="Delete subject {{ sub.name }}?">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6">No subjects yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Subject Categories (Design, Microsoft Office, etc.) -->
+  <div>
+    <div class="card">
+      <h2 id="class-form-title">Add Subject Category</h2>
+      <form method="POST" action="{{ url_for('save_class') }}" id="class-form">
+        <input type="hidden" name="id" id="class-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="class_name">Category Name *</label>
+            <input id="class_name" name="name" type="text" required placeholder="e.g. Design, Microsoft Office" />
+          </div>
+          <div class="form-group">
+            <label for="room">Room / Lab</label>
+            <input id="room" name="room" type="text" placeholder="e.g. Lab 1" />
+          </div>
+          <div class="form-group">
+            <label for="class_teacher_id">Lead Teacher</label>
+            <select id="class_teacher_id" name="teacher_id">
+              <option value="">-- Unassigned --</option>
+              {% for t in teachers %}
+                <option value="{{ t.id }}">{{ t.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn">Save Category</button>
+          <button type="button" class="btn btn-secondary" onclick="resetClassForm()">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Subject Categories</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Room / Lab</th>
+            <th>Lead Teacher</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in classes %}
+            <tr>
+              <td><strong>{{ c.name }}</strong></td>
+              <td>{{ c.room or '—' }}</td>
+              <td>{{ c.teacher_name or '—' }}</td>
+              <td class="actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  onclick="editClass({{ c.id }}, {{ c.name|tojson }}, {{ (c.room or '')|tojson }}, {{ (c.teacher_id or '')|tojson }})"
+                >Edit</button>
+                <form method="POST" action="{{ url_for('delete_class', class_id=c.id) }}" class="delete-form" data-confirm="Delete category {{ c.name }}?">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4">No categories yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+function editSubject(id, name, code, classId, teacherId) {
+  document.getElementById('subject-form-title').textContent = 'Edit Subject';
+  document.getElementById('subject-id').value = id;
+  document.getElementById('subject_name').value = name;
+  document.getElementById('subject_code').value = code;
+  document.getElementById('subject_class_id').value = classId;
+  document.getElementById('subject_teacher_id').value = teacherId;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetSubjectForm() {
+  document.getElementById('subject-form-title').textContent = 'Add Subject';
+  document.getElementById('subject-id').value = '';
+  document.getElementById('subject-form').reset();
+}
+
+function editClass(id, name, room, teacherId) {
+  document.getElementById('class-form-title').textContent = 'Edit Subject Category';
+  document.getElementById('class-id').value = id;
+  document.getElementById('class_name').value = name;
+  document.getElementById('room').value = room;
+  document.getElementById('class_teacher_id').value = teacherId;
+}
+
+function resetClassForm() {
+  document.getElementById('class-form-title').textContent = 'Add Subject Category';
+  document.getElementById('class-id').value = '';
+  document.getElementById('class-form').reset();
+}
+</script>
+{% endblock %}

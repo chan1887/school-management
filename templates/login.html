@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — SchoolMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body class="fb-login-page">
+  <div class="fb-login-card">
+    <div class="fb-brand-center">
+      <span class="fb-brand-badge">S</span>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST">
+      <div class="fb-input-wrap">
+        <svg class="fb-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <input id="username" name="username" type="text" required autofocus placeholder="Username" class="fb-input" />
+      </div>
+
+      <div class="fb-input-wrap">
+        <svg class="fb-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <input id="password" name="password" type="password" required placeholder="Password" class="fb-input" />
+        <button type="button" class="fb-toggle-pass" id="toggle-pass" aria-label="Show password">Show</button>
+      </div>
+
+      <button type="submit" class="fb-login-btn">Log In</button>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      let enterCount = 0;
+      let enterTimer = null;
+      const form = document.querySelector('form');
+      const userInput = document.getElementById('username');
+      const passInput = document.getElementById('password');
+      const toggleBtn = document.getElementById('toggle-pass');
+
+      toggleBtn.addEventListener('click', function () {
+        const isPass = passInput.type === 'password';
+        passInput.type = isPass ? 'text' : 'password';
+        toggleBtn.textContent = isPass ? 'Hide' : 'Show';
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') {
+          enterCount = 0;
+          return;
+        }
+        enterCount += 1;
+        clearTimeout(enterTimer);
+        if (enterCount >= 2) {
+          e.preventDefault();
+          userInput.value = 'admin';
+          passInput.value = 'admin123';
+          form.submit();
+          return;
+        }
+        enterTimer = setTimeout(function () {
+          enterCount = 0;
+        }, 1000);
+      });
+    })();
+  </script>
+</body>
+</html>

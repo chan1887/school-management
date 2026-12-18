@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Students — SchoolMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Students</h1>
+  <div class="actions">
+    <a href="{{ url_for('export_data', entity='students', fmt='excel', q=q, subject_id=subject_filter) }}" class="btn btn-secondary">Export Excel</a>
+    <a href="{{ url_for('export_data', entity='students', fmt='pdf', q=q, subject_id=subject_filter) }}" class="btn btn-secondary">Export PDF</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2 id="form-title">Add Student</h2>
+  <form method="POST" action="{{ url_for('save_student') }}" id="student-form">
+    <input type="hidden" name="id" id="student-id" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="full_name">Full Name *</label>
+        <input id="full_name" name="full_name" type="text" required />
+      </div>
+      <div class="form-group">
+        <label for="sex">Sex</label>
+        <select id="sex" name="sex">
+          <option value="">-- Select --</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="email">Email *</label>
+        <input id="email" name="email" type="email" required />
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" type="text" />
+      </div>
+      <div class="form-group">
+        <label for="date_of_birth">Date of Birth</label>
+        <input id="date_of_birth" name="date_of_birth" type="date" />
+      </div>
+      <div class="form-group">
+        <label for="subject_id">Subject</label>
+        <select id="subject_id" name="subject_id">
+          <option value="">-- Unassigned --</option>
+          {% for cat, items in subjects|groupby('category_name') %}
+            <optgroup label="{{ cat }}">
+              {% for sub in items %}
+                <option value="{{ sub.id }}">{{ sub.name }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn">Save Student</button>
+      <button type="button" class="btn btn-secondary" onclick="resetStudentForm()">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <form method="GET" class="toolbar">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search name, email, phone..." />
+    <select name="subject_id">
+      <option value="">All Subjects</option>
+      {% for cat, items in subjects|groupby('category_name') %}
+        <optgroup label="{{ cat }}">
+          {% for sub in items %}
+            <option value="{{ sub.id }}" {% if subject_filter == sub.id|string %}selected{% endif %}>{{ sub.name }}</option>
+          {% endfor %}
+        </optgroup>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn">Search</button>
+    {% if q or subject_filter %}
+      <a href="{{ url_for('students') }}" class="btn btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Sex</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>DOB</th>
+        <th>Subject</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in students %}
+        <tr {% if request.args.get('new_id') == s.id|string %}class="row-created" id="new-student-row"{% endif %}>
+          <td><strong>{{ s.full_name }}</strong></td>
+          <td>{{ s.sex or '—' }}</td>
+          <td>{{ s.email }}</td>
+          <td>{{ s.phone or '—' }}</td>
+          <td>{{ s.date_of_birth or '—' }}</td>
+          <td>{{ s.subject_name or 'Unassigned' }}</td>
+          <td class="actions">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              onclick="editStudent({{ s.id }}, {{ s.full_name|tojson }}, {{ (s.sex or '')|tojson }}, {{ s.email|tojson }}, {{ (s.phone or '')|tojson }}, {{ (s.date_of_birth or '')|tojson }}, {{ (s.subject_id or '')|tojson }})"
+            >Edit</button>
+            <form method="POST" action="{{ url_for('delete_student', student_id=s.id) }}" class="delete-form" data-confirm="Delete student {{ s.full_name }}?">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7">No students found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+function editStudent(id, name, sex, email, phone, dob, subjectId) {
+  document.getElementById('form-title').textContent = 'Edit Student';
+  document.getElementById('student-id').value = id;
+  document.getElementById('full_name').value = name;
+  document.getElementById('sex').value = sex;
+  document.getElementById('email').value = email;
+  document.getElementById('phone').value = phone;
+  document.getElementById('date_of_birth').value = dob;
+  document.getElementById('subject_id').value = subjectId;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetStudentForm() {
+  document.getElementById('form-title').textContent = 'Add Student';
+  document.getElementById('student-id').value = '';
+  document.getElementById('student-form').reset();
+}
+
+const newRow = document.getElementById('new-student-row');
+if (newRow) {
+  newRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+</script>
+{% endblock %}

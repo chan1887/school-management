@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Teachers — SchoolMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Teachers</h1>
+  <div class="actions">
+    <a href="{{ url_for('export_data', entity='teachers', fmt='excel', q=q) }}" class="btn btn-secondary">Export Excel</a>
+    <a href="{{ url_for('export_data', entity='teachers', fmt='pdf', q=q) }}" class="btn btn-secondary">Export PDF</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2 id="teacher-form-title">Add Teacher</h2>
+  <form method="POST" action="{{ url_for('save_teacher') }}" id="teacher-form">
+    <input type="hidden" name="id" id="teacher-id" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="full_name">Full Name *</label>
+        <input id="full_name" name="full_name" type="text" required />
+      </div>
+      <div class="form-group">
+        <label for="email">Email *</label>
+        <input id="email" name="email" type="email" required />
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" type="text" />
+      </div>
+      <div class="form-group">
+        <label for="specialty">Specialty / Subject</label>
+        <input id="specialty" name="specialty" type="text" placeholder="e.g. Mathematics" />
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn">Save Teacher</button>
+      <button type="button" class="btn btn-secondary" onclick="resetTeacherForm()">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <form method="GET" class="toolbar">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search name, email, specialty..." />
+    <button type="submit" class="btn">Search</button>
+    {% if q %}
+      <a href="{{ url_for('teachers') }}" class="btn btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>Specialty</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in teachers %}
+        <tr>
+          <td><strong>{{ t.full_name }}</strong></td>
+          <td>{{ t.email }}</td>
+          <td>{{ t.phone or '—' }}</td>
+          <td>{{ t.specialty or '—' }}</td>
+          <td class="actions">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              onclick="editTeacher({{ t.id }}, {{ t.full_name|tojson }}, {{ t.email|tojson }}, {{ (t.phone or '')|tojson }}, {{ (t.specialty or '')|tojson }})"
+            >Edit</button>
+            <form method="POST" action="{{ url_for('delete_teacher', teacher_id=t.id) }}" class="delete-form" data-confirm="Delete teacher {{ t.full_name }}?">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5">No teachers found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+function editTeacher(id, name, email, phone, specialty) {
+  document.getElementById('teacher-form-title').textContent = 'Edit Teacher';
+  document.getElementById('teacher-id').value = id;
+  document.getElementById('full_name').value = name;
+  document.getElementById('email').value = email;
+  document.getElementById('phone').value = phone;
+  document.getElementById('specialty').value = specialty;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetTeacherForm() {
+  document.getElementById('teacher-form-title').textContent = 'Add Teacher';
+  document.getElementById('teacher-id').value = '';
+  document.getElementById('teacher-form').reset();
+}
+</script>
+{% endblock %}
